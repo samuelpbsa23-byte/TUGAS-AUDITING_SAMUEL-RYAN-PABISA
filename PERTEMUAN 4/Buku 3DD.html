@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buku 3D Interaktif Audit - PT Mahakam Utama Distribusi</title>
+  <style>
+    :root {
+      --bg-color: #2d2a26;
+      --book-cover: #1e3a5f;
+      --paper-bg: #fdfbf7;
+      --paper-accent: #f4ede2;
+      --text-main: #2c2925;
+      --text-muted: #666059;
+      --audit-red: #c0392b;
+      --audit-green: #27ae60;
+      --audit-blue: #2980b9;
+      --gold-accent: #d4af37;
+      --font-serif: 'Georgia', 'Times New Roman', serif;
+      --font-sans: 'Segoe UI', Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      background-image: radial-gradient(#3a3632 1px, transparent 0);
+      background-size: 24px 24px;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding: 20px;
+    }
+
+    /* Top Control Bar */
+    .top-bar {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 20px;
+      z-index: 100;
+      background: rgba(0,0,0,0.4);
+      padding: 10px 20px;
+      border-radius: 30px;
+      backdrop-filter: blur(5px);
+    }
+
+    .btn-bar {
+      background: #3e3a35;
+      color: #fdfbf7;
+      border: 1px solid #5a544d;
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-bar:hover {
+      background: var(--gold-accent);
+      color: #111;
+      border-color: var(--gold-accent);
+    }
+
+    /* 3D Book Container */
+    .viewport {
+      perspective: 1800px;
+      width: 100%;
+      max-width: 1100px;
+      height: 680px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    .book {
+      width: 1000px;
+      height: 620px;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+      box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+      border-radius: 8px;
+      background: var(--book-cover);
+    }
+
+    /* Spine effect */
+    .book::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 30px;
+      height: 100%;
+      transform: translateX(-50%) translateZ(-10px);
+      background: linear-gradient(90deg, #11233b 0%, #1e3a5f 50%, #11233b 100%);
+      box-shadow: 0 0 15px rgba(0,0,0,0.5);
+    }
+
+    .page-spread {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      background: var(--paper-bg);
+      border-radius: 6px;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      box-shadow: inset 0 0 30px rgba(0,0,0,0.08);
+      display: none;
+    }
+
+    .page-spread.active {
+      display: flex;
+    }
+
+    .page-left, .page-right {
+      width: 50%;
+      height: 100%;
+      padding: 35px;
+      position: relative;
+      overflow-y: auto;
+    }
+
+    .page-left {
+      border-right: 1px solid rgba(0,0,0,0.12);
+      background: linear-gradient(90deg, var(--paper-bg) 0%, var(--paper-accent) 100%);
+    }
+
+    .page-right {
+      background: linear-gradient(-90deg, var(--paper-bg) 0%, var(--paper-accent) 100%);
+    }
+
+    /* Typography Styles */
+    h1, h2, h3 {
+      font-family: var(--font-serif);
+      color: #1a252f;
+      margin-bottom: 12px;
+    }
+
+    h2 {
+      border-bottom: 2px solid var(--gold-accent);
+      padding-bottom: 6px;
+      font-size: 22px;
+    }
+
+    p {
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 12px;
+      color: #333;
+    }
+
+    /* Sticky Annotations */
+    .sticky-note {
+      background: #fef68a;
+      padding: 12px 15px;
+      border-radius: 4px;
+      box-shadow: 2px 4px 10px rgba(0,0,0,0.1);
+      font-size: 13px;
+      margin: 15px 0;
+      border-left: 4px solid var(--gold-accent);
+      transform: rotate(-1deg);
+    }
+
+    .sticky-note h4 {
+      font-size: 14px;
+      margin-bottom: 4px;
+      color: #744210;
+    }
+
+    /* Formula & BDI Box */
+    .formula-box {
+      background: #ffffff;
+      border: 1px solid #dcd6cd;
+      padding: 12px;
+      border-radius: 6px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 13px;
+      margin: 10px 0;
+      color: #1a2a3a;
+    }
+
+    /* Pop-up Cardboard Model Container */
+    .popup-container {
+      perspective: 1000px;
+      background: #f0eae1;
+      border: 2px dashed #bbb2a5;
+      border-radius: 8px;
+      padding: 20px;
+      min-height: 280px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transform-style: preserve-3d;
+      margin-top: 10px;
+    }
+
+    .popup-card {
+      background: #ffffff;
+      border: 1px solid #999;
+      border-radius: 6px;
+      padding: 15px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+      transform: rotateX(15deg) translateZ(20px);
+      transition: transform 0.5s ease;
+      width: 100%;
+    }
+
+    .popup-card:hover {
+      transform: rotateX(0deg) translateZ(35px);
+    }
+
+    /* Flap / Pull-tab Mechanics */
+    .flap-box {
+      background: #e2d7c7;
+      border: 1px solid #c5b8a5;
+      border-radius: 6px;
+      margin: 15px 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .flap-trigger {
+      background: #34495e;
+      color: #fff;
+      padding: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: bold;
+      user-select: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .flap-content {
+      display: none;
+      padding: 12px;
+      background: #fff;
+      font-size: 13px;
+      border-top: 2px solid var(--gold-accent);
+    }
+
+    .flap-box.open .flap-content {
+      display: block;
+    }
+
+    /* Interactive Controls */
+    .control-group {
+      margin: 10px 0;
+      width: 100%;
+    }
+
+    .control-group label {
+      font-size: 12px;
+      font-weight: bold;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--audit-blue);
+    }
+
+    /* Tables */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin: 10px 0;
+    }
+
+    .data-table th, .data-table td {
+      border: 1px solid #ccc;
+      padding: 6px 8px;
+      text-align: left;
+    }
+
+    .data-table th {
+      background: #e8e1d5;
+      font-weight: bold;
+    }
+
+    /* Pagination / Bookmark Tabs */
+    .tabs-container {
+      position: absolute;
+      right: -45px;
+      top: 50px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 50;
+    }
+
+    .tab-btn {
+      background: var(--book-cover);
+      color: #fff;
+      padding: 12px 10px;
+      border-radius: 0 8px 8px 0;
+      cursor: pointer;
+      font-size: 12px;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      border: 1px solid #34495e;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--gold-accent);
+      color: #111;
+      font-weight: bold;
+      transform: translateX(5px);
+    }
+
+    /* Teacher Mode Overlay */
+    .teacher-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(0, 0, 0, 0.9);
+      z-index: 1000;
+      padding: 40px;
+      color: #fff;
+      overflow-y: auto;
+    }
+
+    .teacher-overlay.active {
+      display: block;
+    }
+
+    .btn-close {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: var(--audit-red);
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+
+    /* Game / Challenge Box */
+    .quiz-card {
+      background: #fff;
+      padding: 15px;
+      border-radius: 8px;
+      border-left: 5px solid var(--audit-blue);
+      margin-bottom: 12px;
+    }
+
+    .quiz-option {
+      display: block;
+      background: #f4f4f4;
+      padding: 8px 12px;
+      margin: 6px 0;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.2s;
+    }
+
+    .quiz-option:hover {
+      background: #e2e2e2;
+    }
+
+    /* Utility */
+    .text-success { color: var(--audit-green); font-weight: bold; }
+    .text-danger { color: var(--audit-red); font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <!-- Controls Bar Top -->
+  <div class="top-bar">
+    <button class="btn-bar" onclick="prevPage()">⬅ Halaman Sebelumnya</button>
+
+    <button class="btn-bar" onclick="nextPage()">Halaman Selanjutnya ➡</button>
+    <button class="btn-bar" onclick="toggleAudio()" id="audioBtn">🔊 Suara: ON</button>
+    <button class="btn-bar" onclick="toggleTeacherMode()">🎓 Mode Pengajar (Smartboard)</button>
+  </div>
+
+  <!-- 3D Book Viewport -->
+  <div class="viewport">
+    <div class="book" id="livingBook">
+
+      <!-- BAB 1: Fenomena Audit & Materialitas -->
+      <div class="page-spread active" id="page1">
+        <div class="page-left">
+          <h2>Bab 1: Konsep Materialitas Audit</h2>
+          <p>Dalam audit keuangan PT Mahakam Utama Distribusi per 31 Desember 2023, auditor menetapkan tolok ukur (benchmark) materialitas berbasis <bdi dir="ltr">Total Aset Unaudited</bdi>.</p>
+
+          <div class="formula-box">
+            Total Aset Unaudited: <bdi dir="ltr">Rp3.185.000.000</bdi><br>
+            Planning Materiality (PM 1.5%): <bdi dir="ltr">Rp47.775.000</bdi><br>
+            Performance Materiality (TE 70%): <bdi dir="ltr">Rp33.442.500</bdi><br>
+            Threshold Trivial (SUM 5%): <bdi dir="ltr">Rp1.672.125</bdi>
+          </div>
+
+          <div class="sticky-note">
+            <h4>📌 Aturan SPAP SA 320:</h4>
+            Jika agregat akumulasi salah saji tidak dikoreksi melebihi Performance Materiality (<bdi dir="ltr">Rp33.442.500</bdi>), auditor tidak dapat menerbitkan Opini Tanpa Modifikasian tanpa penyesuaian.
+          </div>
+
+          <div class="flap-box" id="flap1">
+            <div class="flap-trigger" onclick="toggleFlap('flap1')">
+              <span>💡 Prediksi Miskonsepsi Siswa</span>
+              <span>▼</span>
+            </div>
+            <div class="flap-content">
+              <strong>Pertanyaan:</strong> Apakah salah saji di bawah <bdi dir="ltr">Rp1.672.125</bdi> wajib dicatat dalam draf AJE?<br><br>
+              <strong>Klarifikasi:</strong> Tidak. Menurut SPAP SA 320, salah saji di bawah batas <em>Summary of Unadjusted Misstatements (SUM)</em> dianggap sepele (trivial) dan tidak perlu dihimpun dalam daftar penyesuaian.
+            </div>
+          </div>
+        </div>
+
+        <div class="page-right">
+          <h2>Simulator Materialitas (Lab 3D)</h2>
+          <div class="popup-container">
+            <div class="popup-card">
+              <h3>🧮 Kalkulator Matrik Materialitas</h3>
+              <div class="control-group">
+                <label>Total Aset Unaudited (Rp):</label>
+                <input type="range" id="assetSlider" min="1000000000" max="5000000000" step="100000000" value="3185000000" oninput="updateMateriality()">
+              </div>
+              <table class="data-table">
+                <tr><th>Komponen</th><th>%</th><th>Nilai Hitung (Rp)</th></tr>
+                <tr><td>Benchmark Total Aset</td><td>100%</td><td><bdi dir="ltr" id="outAsset">Rp3.185.000.000</bdi></td></tr>
+                <tr><td>Planning Materiality (PM)</td><td>1.5%</td><td><bdi dir="ltr" id="outPM">Rp47.775.000</bdi></td></tr>
+                <tr><td>Performance Materiality (TE)</td><td>70%</td><td><bdi dir="ltr" id="outTE">Rp33.442.500</bdi></td></tr>
+                <tr><td>Threshold SUM (Trivial)</td><td>5%</td><td><bdi dir="ltr" id="outSUM">Rp1.672.125</bdi></td></tr>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BAB 2: Pengujian Substantif Penjualan -->
+      <div class="page-spread" id="page2">
+        <div class="page-left">
+          <h2>Bab 2: Pengujian Penjualan & PSAK 72</h2>
+          <p>Auditor menemukan pelanggaran pengakuan pendapatan pada PT Mahakam Utama Distribusi yang mempengaruhi akun Penjualan & Piutang Usaha.</p>
+
+          <div class="sticky-note">
+            <h4>📋 Temuan Audit Utama:</h4>
+            • <strong>Penjualan Fiktif:</strong> Faktur INV-23882 (<bdi dir="ltr">Rp180.000.000</bdi>) ke PT Bio Farma Utama tanpa Surat Jalan (BL).<br>
+            • <strong>Unrecorded Sales:</strong> Pengiriman BL-14255 (<bdi dir="ltr">Rp120.000.000</bdi>) ke RS Graha Sehat belum difakturkan.<br>
+            • <strong>Salah Harga:</strong> INV-23885 ditagih <bdi dir="ltr">Rp15.000</bdi>/unit vs Price List <bdi dir="ltr">Rp20.000</bdi>/unit (selisih <bdi dir="ltr">Rp75.000.000</bdi>).<br>
+            • <strong>Double Billing:</strong> INV-23887 ganda atas BL-14268 (<bdi dir="ltr">Rp90.000.000</bdi>).
+          </div>
+        </div>
+
+        <div class="page-right">
+          <h2>Laboratorium Jurnal Koreksi (AJE)</h2>
+          <div class="popup-container">
+            <div class="popup-card">
+              <h3>Simulasi Pengaruh AJE Penjualan</h3>
+              <p>Pilih AJE yang akan disetujui manajemen:</p>
+              <label><input type="checkbox" id="aje1" checked onchange="updateAJE()"> AJE 1: Batal Jual Fiktif Bio Farma (<bdi dir="ltr">-Rp180jt</bdi>)</label><br>
+              <label><input type="checkbox" id="aje2" checked onchange="updateAJE()"> AJE 2: Pengakuan Belum Faktur Graha (<bdi dir="ltr">+Rp120jt</bdi>)</label><br>
+              <label><input type="checkbox" id="aje3" checked onchange="updateAJE()"> AJE 3: Koreksi Harga Alkes Nusantara (<bdi dir="ltr">+Rp75jt</bdi>)</label><br>
+              <label><input type="checkbox" id="aje4" checked onchange="updateAJE()"> AJE 4: Batal Faktur Ganda Medistra (<bdi dir="ltr">-Rp90jt</bdi>)</label>
+
+              <div style="margin-top: 15px; background: #eef; padding: 10px; border-radius: 4px;">
+                <strong>Dampak Saldo Penjualan Audited:</strong><br>
+                Unaudited: <bdi dir="ltr">Rp8.500.000.000</bdi><br>
+                Penyesuaian Net: <span id="ajeSalesNet" class="text-danger"><bdi dir="ltr">-Rp75.000.000</bdi></span><br>
+                Saldo Akhir Audited: <strong><bdi dir="ltr" id="ajeSalesFinal">Rp8.425.000.000</bdi></strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BAB 3: Penilaian Piutang & ECL -->
+      <div class="page-spread" id="page3">
+        <div class="page-left">
+          <h2>Bab 3: Cadangan Kerugian Piutang</h2>
+          <p>Sesuai <bdi dir="ltr">PSAK 171 / PSAK 109</bdi>, piutang usaha harus disajikan sebesar nilai bersih yang dapat direalisasikan <em>(Net Realizable Value)</em>.</p>
+
+          <div class="sticky-note">
+            <h4>⚠️ Temuan Kasus Pailit:</h4>
+            Piutang PT Mitra Gemilang sebesar <bdi dir="ltr">Rp110.000.000</bdi> menunggak >120 hari dan terkonfirmasi mengalami kepailitan pengadilan.
+          </div>
+
+          <div class="formula-box">
+            <strong>Proposed AJE 6:</strong><br>
+            (Dr) Beban Piutang Tak Tertagih: <bdi dir="ltr">Rp110.000.000</bdi><br>
+            (Cr) Penyisihan Piutang Tak Tertagih: <bdi dir="ltr">Rp110.000.000</bdi>
+          </div>
+        </div>
+
+        <div class="page-right">
+          <h2>Model Pop-Up Cadangan Piutang</h2>
+          <div class="popup-container">
+            <div class="popup-card">
+              <h3>Model Impairment Piutang (ECL)</h3>
+              <div class="control-group">
+                <label>Tambahan Cadangan Kerugian (Rp):</label>
+                <input type="range" id="eclSlider" min="0" max="200000000" step="10000000" value="110000000" oninput="updateECL()">
+              </div>
+
+              <div style="background: #fff; border: 1px solid #ddd; padding: 10px; border-radius: 4px; font-size: 12px;">
+                Piutang Usaha Gross: <bdi dir="ltr">Rp1.775.000.000</bdi><br>
+                Penyisihan Awal: <bdi dir="ltr">Rp35.000.000</bdi><br>
+                Tambahan ECL (AJE 6): <span id="eclVal" class="text-danger"><bdi dir="ltr">Rp110.000.000</bdi></span><br>
+                <hr style="margin: 5px 0;">
+                <strong>Net Piutang Audited: <span id="eclNet" class="text-success"><bdi dir="ltr">Rp1.630.000.000</bdi></span></strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BAB 4: Pengendalian Internal & Defisiensi -->
+      <div class="page-spread" id="page4">
+        <div class="page-left">
+          <h2>Bab 4: Evaluasi Pengendalian COSO</h2>
+          <p>Auditor menemukan kelemahan signifikan dalam pengendalian internal siklus penjualan PT Mahakam Utama Distribusi.</p>
+
+          <div class="sticky-note">
+            <h4>🔴 Defisiensi Pengendalian Internal:</h4>
+            1. <strong>Retur Fiktif & Lapping:</strong> Kasir menerbitkan Nota Kredit KM-23015 (<bdi dir="ltr">Rp50.000.000</bdi>) tanpa LPB gudang & menunda setoran kas PT Sains Kirana (<bdi dir="ltr">Rp75.000.000</bdi>).<br>
+            2. <strong>Rangkap Fungsi:</strong> Kasir memiliki wewenang mengedit buku pembantu piutang.
+          </div>
+        </div>
+
+        <div class="page-right">
+          <h2>Matriks Rekomendasi COSO</h2>
+          <div class="popup-container">
+            <div class="popup-card">
+              <h3>Rekomendasi Perbaikan Sistem</h3>
+              <ul style="font-size: 12px; line-height: 1.8; padding-left: 15px;">
+                <li>Cabut otorisasi penyesuaian piutang dari fungsi kasir.</li>
+                <li>Wajibkan persetujuan Manajer Keuangan & LPB Gudang untuk retur.</li>
+                <li>Terapkan <em>automated 1-to-1 matching</em> Faktur & Surat Jalan di ERP.</li>
+                <li>Kunci <em>master price list</em> di ERP untuk mencegah manipulasi harga tagihan.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BAB 5: Evaluasi Opini & Game Challenge -->
+      <div class="page-spread" id="page5">
+        <div class="page-left">
+          <h2>Bab 5: Tantangan Audit & Formulasi Opini</h2>
+          <p>Berdasarkan SPAP SA 700, auditor merumuskan opini final atas Laporan Keuangan PT Mahakam Utama Distribusi per 31 Desember 2023.</p>
+
+          <div class="sticky-note">
+            <h4>📜 Matriks Formulasi Opini Audit:</h4>
+            • <strong>Opini Tanpa Modifikasian (Unmodified):</strong> Diterbitkan jika manajemen menyetujui & membukukan SELURUH AJE 1 s.d AJE 6.<br>
+            • <strong>Opini Wajar Dengan Pengecualian (Qualified):</strong> Diterbitkan jika manajemen MENOLAK AJE, karena salah saji net (<bdi dir="ltr">Rp625jt / Rp675jt</bdi>) jauh melebihi Performance Materiality (<bdi dir="ltr">Rp33.442.500</bdi>).
+          </div>
+        </div>
+
+        <div class="page-right">
+          <h2>🏆 Mini-Game: Challenge Auditor</h2>
+          <div class="popup-container">
+            <div class="popup-card">
+              <div id="quizBox">
+                <div class="quiz-card">
+                  <p><strong>Soal 1:</strong> Apa dampak jika Manajemen PT Mahakam menolak membukukan AJE 1 s.d AJE 6?</p>
+                  <div class="quiz-option" onclick="checkQuiz(this, false)">A. Tetap diberikan Opini Wajar Tanpa Pengecualian</div>
+                  <div class="quiz-option" onclick="checkQuiz(this, true)">B. Diberikan Opini Wajar Dengan Pengecualian (Qualified)</div>
+                  <div class="quiz-option" onclick="checkQuiz(this, false)">C. Diberikan Opini Tidak Memberikan Pendapat (Disclaimer)</div>
+                </div>
+                <div id="quizScore" style="font-weight: bold; font-size: 14px; text-align: center; color: var(--audit-blue);">
+                  Skor Audit Anda: <span id="scoreVal">0</span> / 100 ⭐
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bookmark Tabs -->
+      <div class="tabs-container">
+        <div class="tab-btn active" onclick="goToPage(1)">Bab 1: Materialitas</div>
+        <div class="tab-btn" onclick="goToPage(2)">Bab 2: Penjualan</div>
+        <div class="tab-btn" onclick="goToPage(3)">Bab 3: Piutang</div>
+        <div class="tab-btn" onclick="goToPage(4)">Bab 4: COSO</div>
+        <div class="tab-btn" onclick="goToPage(5)">Bab 5: Opini</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Mode Pengajar Overlay (Smartboard Fullscreen) -->
+  <div class="teacher-overlay" id="teacherOverlay">
+    <button class="btn-close" onclick="toggleTeacherMode()">✖ Tutup Mode Pengajar</button>
+    <h1 style="color: var(--gold-accent); margin-bottom: 20px;">🎓 Mode Pengajar - Ringkasan Presentasi Audit PT Mahakam</h1>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+      <div style="background: #222; padding: 20px; border-radius: 8px;">
+        <h3>1. Ringkasan Materialitas Audit (SA 320)</h3>
+        <p>• Benchmark Total Aset: <bdi dir="ltr">Rp3.185.000.000</bdi></p>
+        <p>• Planning Materiality: <bdi dir="ltr">Rp47.775.000</bdi></p>
+        <p>• Performance Materiality: <bdi dir="ltr">Rp33.442.500</bdi></p>
+      </div>
+      <div style="background: #222; padding: 20px; border-radius: 8px;">
+        <h3>2. Summary Usulan Jurnal Penyesuaian (AJE)</h3>
+        <p>• Debet AJE: <bdi dir="ltr">Rp625.000.000</bdi></p>
+        <p>• Kredit AJE: <bdi dir="ltr">Rp675.000.000</bdi></p>
+        <p>• Status Salah Saji: Material (Melebihi TE)</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentPage = 1;
+    const totalPages = 5;
+    let audioEnabled = true;
+    let audioCtx = null;
+    let quizScore = 0;
+
+    // Web Audio API Paper Flip Sound Effect
+    function playFlipSound() {
+      if (!audioEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(120, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.15);
+
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.15);
+      } catch(e){}
+    }
+
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      document.getElementById('audioBtn').innerText = audioEnabled ? "🔊 Suara: ON" : "🔇 Suara: OFF";
+    }
+
+    function goToPage(pageNum) {
+      if (pageNum < 1 || pageNum > totalPages) return;
+      document.querySelectorAll('.page-spread').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+
+      document.getElementById(`page${pageNum}`).classList.add('active');
+      document.querySelectorAll('.tab-btn')[pageNum - 1].classList.add('active');
+
+      currentPage = pageNum;
+      playFlipSound();
+    }
+
+    function nextPage() {
+      if (currentPage < totalPages) goToPage(currentPage + 1);
+    }
+
+    function prevPage() {
+      if (currentPage > 1) goToPage(currentPage - 1);
+    }
+
+    function toggleFlap(flapId) {
+      const flap = document.getElementById(flapId);
+      flap.classList.toggle('open');
+      playFlipSound();
+    }
+
+    function toggleTeacherMode() {
+      const overlay = document.getElementById('teacherOverlay');
+      overlay.classList.toggle('active');
+    }
+
+    // Materiality Calculator Logic
+    function formatRp(num) {
+      return 'Rp' + Math.round(num).toLocaleString('id-ID');
+    }
+
+    function updateMateriality() {
+      const asset = parseFloat(document.getElementById('assetSlider').value);
+      const pm = asset * 0.015;
+      const te = pm * 0.70;
+      const sum = te * 0.05;
+
+      document.getElementById('outAsset').innerText = formatRp(asset);
+      document.getElementById('outPM').innerText = formatRp(pm);
+      document.getElementById('outTE').innerText = formatRp(te);
+      document.getElementById('outSUM').innerText = formatRp(sum);
+    }
+
+    // AJE Sales Simulator
+    function updateAJE() {
+      let net = 0;
+      if (document.getElementById('aje1').checked) net -= 180000000;
+      if (document.getElementById('aje2').checked) net += 120000000;
+      if (document.getElementById('aje3').checked) net += 75000000;
+      if (document.getElementById('aje4').checked) net -= 90000000;
+
+      const baseSales = 8500000000;
+      const finalSales = baseSales + net;
+
+      document.getElementById('ajeSalesNet').innerText = (net >= 0 ? '+' : '') + formatRp(net);
+      document.getElementById('ajeSalesFinal').innerText = formatRp(finalSales);
+    }
+
+    // ECL Impairment Calculator
+    function updateECL() {
+      const ecl = parseFloat(document.getElementById('eclSlider').value);
+      const grossAR = 1775000000;
+      const baseAllowance = 35000000;
+      const netAR = grossAR - (baseAllowance + ecl);
+
+      document.getElementById('eclVal').innerText = formatRp(ecl);
+      document.getElementById('eclNet').innerText = formatRp(netAR);
+    }
+
+    // Mini-Game Scoring Engine
+    function checkQuiz(element, isCorrect) {
+      if (isCorrect) {
+        element.style.background = "#d4edda";
+        element.style.borderColor = "#c3e6cb";
+        quizScore = 100;
+        alert("🎉 BENAR! Kuantifikasi salah saji net (Rp625jt/Rp675jt) jauh melebihi Performance Materiality (Rp33.442.500), sehingga penolakan AJE mengakibatkan Opini Qualified (SA 700).");
+      } else {
+        element.style.background = "#f8d7da";
+        element.style.borderColor = "#f5c6cb";
+        quizScore = 0;
+        alert("❌ SALAH! Silakan tinjau kembali Bab 1 dan Bab 5 tentang ambang batas Performance Materiality dan formulasi opini audit SA 700.");
+      }
+      document.getElementById('scoreVal').innerText = quizScore;
+    }
+
+    // Keyboard Navigation Handler
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'ArrowRight') nextPage();
+      if (e.key === 'ArrowLeft') prevPage();
+    });
+  </script>
+</body>
+</html>
